@@ -1,0 +1,25 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Payment Success</title>
+    <link rel="stylesheet" href="{% static 'payment/css/style.css' %}">
+</head>
+
+<body>
+    <div class="text-center">
+        <h1>Payment Successful!</h1>
+        {% if order %}
+        <div class="order-info">
+            <p><strong>Order #{{ order.id }}</strong></p>
+            <p>Total: {{ order.total_price }} {{ order.get_currency|upper }}</p>
+            <p>Status: {{ order.get_status_display }}</p>
+        </div>
+        {% endif %}
+        <p>Order confirmed. Items reserved.</p>
+        <a href="/" class="btn mt-20">Continue</a>
+    </div>
+</body>
+
+</html>

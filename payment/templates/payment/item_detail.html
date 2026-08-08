@@ -1,0 +1,91 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>{{ item.name }}</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <link rel="stylesheet" href="{% static 'payment/css/style.css' %}">
+</head>
+
+<body>
+    <div class="header">
+        <h1>{{ item.name }}</h1>
+        <div>
+            <a href="/" class="btn btn-secondary">Home</a>
+            <a href="/cart/" class="cart-badge">Cart</a>
+        </div>
+    </div>
+
+    <div class="item-container">
+        <p class="desc">{{ item.description }}</p>
+        <p class="price">{{ item.price }} <span class="currency">{{ item.currency|upper }}</span></p>
+        <p class="stock-info">Stock: {{ item.stock }}</p>
+
+        <div>
+            <label for="qty">Qty:</label>
+            <input type="number" id="qty" class="quantity-input" value="1" min="1" max="{{ item.stock }}">
+        </div>
+
+        <div class="actions">
+            <button id="buy-now" class="btn">Buy Now</button>
+            <button id="add-cart" class="btn btn-success">Add to Cart</button>
+        </div>
+    </div>
+
+    <script>
+        function getCookie(name) {
+            let v = null;
+            if (document.cookie) {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const c = cookies[i].trim();
+                    if (c.substring(0, name.length + 1) === (name + '=')) {
+                        v = decodeURIComponent(c.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return v;
+        }
+
+        const csrf = getCookie('csrftoken');
+        const stripe = Stripe('{{ publishable_key }}');
+        const buyBtn = document.getElementById('buy-now');
+        const cartBtn = document.getElementById('add-cart');
+        const qtyInput = document.getElementById('qty');
+
+        buyBtn.addEventListener('click', function () {
+            const qty = qtyInput.value || 1;
+            fetch(`/buy/{{ item.id }}/?quantity=${qty}`)
+                .then(r => r.ok ? r.json() : Promise.reject())
+                .then(s => stripe.redirectToCheckout({sessionId: s.session_id}))
+                .catch(() => alert('Payment failed'));
+        });
+
+        cartBtn.addEventListener('click', function () {
+            const qty = qtyInput.value || 1;
+            fetch('/add-to-order/{{ item.id }}/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: `quantity=${qty}`
+            })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) {
+                        alert(`Added ${qty} to cart`);
+                        window.location.href = '/cart/';
+                    } else {
+                        alert(d.error || 'Failed');
+                    }
+                })
+                .catch(() => alert('Failed'));
+        });
+    </script>
+</body>
+
+</html>

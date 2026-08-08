@@ -1,0 +1,212 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Shopping Cart</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <link rel="stylesheet" href="{% static 'payment/css/style.css' %}">
+</head>
+
+<body>
+    <div class="header">
+        <h1>Cart</h1>
+        <div>
+            <a href="/" class="btn btn-secondary">Home</a>
+            <a href="/cart/" class="cart-badge">Cart</a>
+        </div>
+    </div>
+
+    <div class="cart-container">
+        {% if order and order.orderitem_set.all %}
+        {% if currencies|length > 1 %}
+        <div class="currency-warning">Multiple currencies in cart. Please create separate orders.</div>
+        {% endif %}
+
+        {% for oi in order.orderitem_set.all %}
+        <div class="item-row">
+            <div class="info">
+                <strong>{{ oi.item.name }}</strong>
+            </div>
+            <div class="qty">
+                <form class="update-form" data-url="/update-cart-item/{{ oi.item.id }}/">
+                    {% csrf_token %}
+                    <input type="number" name="quantity" onchange="this.form.submit();" value="{{ oi.quantity }}"
+                        min="1">
+                </form>
+            </div>
+            <div class="price">{{ oi.total_price }} {{ oi.item.currency|upper }}</div>
+            <form class="remove-form" data-url="/remove-from-order/{{ oi.item.id }}/">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger" style="padding:5px 10px;font-size:12px;">Remove</button>
+            </form>
+        </div>
+        {% endfor %}
+
+        <div class="discount-tax-section">
+            <h3>Discounts & Taxes</h3>
+            <div class="form-group">
+                <label>Discount:</label>
+                <select id="discount-select">
+                    <option value="">None</option>
+                    {% for d in discounts %}
+                    <option value="{{ d.id }}" {% if order.discount and order.discount.id == d.id %}selected{% endif %}>
+                        {{ d.name }} ({{ d.percentage }}%)
+                    </option>
+                    {% endfor %}
+                </select>
+                <button id="apply-discount" class="btn btn-success">Apply</button>
+                {% if order.discount %}<span class="applied-badge">Applied: {{ order.discount.name }}</span>{% endif %}
+            </div>
+            <div class="form-group">
+                <label>Tax:</label>
+                <select id="tax-select">
+                    <option value="">None</option>
+                    {% for t in taxes %}
+                    <option value="{{ t.id }}" {% if order.tax and order.tax.id == t.id %}selected{% endif %}>
+                        {{ t.name }} ({{ t.percentage }}%)
+                    </option>
+                    {% endfor %}
+                </select>
+                <button id="apply-tax" class="btn btn-success">Apply</button>
+                {% if order.tax %}<span class="applied-badge">Applied: {{ order.tax.name }}</span>{% endif %}
+            </div>
+            <div class="form-group">
+                <button id="clear-discount-tax" class="btn btn-danger">Clear All</button>
+            </div>
+        </div>
+
+        <div class="total">Total: {{ order.total_price }} {{ order.get_currency|upper }}</div>
+
+        <div class="actions">
+            {% if currencies|length <= 1 %} <button id="checkout" class="btn btn-success">Checkout</button>
+                {% else %}
+                <button class="btn btn-success" disabled>Checkout</button>
+                {% endif %}
+                <a href="/" class="btn btn-secondary">Continue</a>
+        </div>
+        {% else %}
+        <div class="empty-cart">
+            <h2>Cart is empty</h2>
+            <p><a href="/">Browse products</a></p>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function getCookie(name) {
+            let v = null;
+            if (document.cookie) {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const c = cookies[i].trim();
+                    if (c.substring(0, name.length + 1) === (name + '=')) {
+                        v = decodeURIComponent(c.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return v;
+        }
+
+        const csrf = getCookie('csrftoken');
+        const stripe = Stripe('{{ publishable_key }}');
+
+        document.querySelectorAll('.update-form').forEach(f => {
+            f.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const url = this.dataset.url;
+                const qty = this.querySelector('input[name="quantity"]').value;
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': csrf,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: `quantity=${qty}`
+                })
+                    .then(r => r.json())
+                    .then(d => {if (d.success) location.reload();})
+                    .catch(() => alert('Update failed'));
+            });
+        });
+
+        document.querySelectorAll('.remove-form').forEach(f => {
+            f.addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (!confirm('Remove item?')) return;
+                const url = this.dataset.url;
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrf,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                })
+                    .then(r => r.json())
+                    .then(d => {if (d.success) location.reload();})
+                    .catch(() => alert('Remove failed'));
+            });
+        });
+
+        document.getElementById('apply-discount').addEventListener('click', function () {
+            const id = document.getElementById('discount-select').value;
+            fetch('/apply-discount/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: `discount_id=${id}`
+            })
+                .then(r => r.json())
+                .then(d => {if (d.success) location.reload(); else alert(d.error);})
+                .catch(() => alert('Failed'));
+        });
+
+        document.getElementById('apply-tax').addEventListener('click', function () {
+            const id = document.getElementById('tax-select').value;
+            fetch('/apply-tax/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: `tax_id=${id}`
+            })
+                .then(r => r.json())
+                .then(d => {if (d.success) location.reload(); else alert(d.error);})
+                .catch(() => alert('Failed'));
+        });
+
+        document.getElementById('clear-discount-tax').addEventListener('click', function () {
+            if (!confirm('Clear all discounts and taxes?')) return;
+            fetch('/clear-discount-tax/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+                .then(r => r.json())
+                .then(d => {if (d.success) location.reload(); else alert(d.error);})
+                .catch(() => alert('Failed'));
+        });
+
+        const checkoutBtn = document.getElementById('checkout');
+        if (checkoutBtn) {
+            checkoutBtn.addEventListener('click', function () {
+                const orderId = '{{ order.id }}';
+                fetch(`/buy-order/${orderId}/`)
+                    .then(r => r.json())
+                    .then(s => stripe.redirectToCheckout({sessionId: s.session_id}))
+                    .catch(() => alert('Checkout failed'));
+            });
+        }
+    </script>
+</body>
+
+</html>

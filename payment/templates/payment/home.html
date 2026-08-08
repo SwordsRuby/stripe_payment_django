@@ -1,0 +1,38 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Stripe Payment Demo</title>
+    <link rel="stylesheet" href="{% static 'payment/css/style.css' %}">
+</head>
+
+<body>
+    <div class="header">
+        <h1>Stripe Demo</h1>
+        <a href="/cart/" class="cart-badge">Cart</a>
+    </div>
+
+    <div class="card">
+        <h2>Products</h2>
+        <ul class="item-grid">
+            {% for item in items %}
+            <li>
+                <strong>{{ item.name }}</strong>
+                <p class="desc">{{ item.description|truncatechars:60 }}</p>
+                <p class="price">{{ item.price }} {{ item.currency|upper }}</p>
+                <p class="stock">Stock: {{ item.stock }}</p>
+                <a href="/item/{{ item.id }}/" class="btn">View</a>
+            </li>
+            {% empty %}
+            <li>No items. <a href="/admin/">Create some</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="card">
+        <a href="/admin/" class="btn btn-secondary">Admin</a>
+    </div>
+</body>
+
+</html>

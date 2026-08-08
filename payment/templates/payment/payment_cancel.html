@@ -1,0 +1,21 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Payment Cancelled</title>
+    <link rel="stylesheet" href="{% static 'payment/css/style.css' %}">
+</head>
+
+<body>
+    <div class="text-center">
+        <h1>Payment Cancelled</h1>
+        <p>No items were charged.</p>
+        <div class="actions flex flex-wrap gap-10" style="justify-content:center;">
+            <a href="/cart/" class="btn">Back to Cart</a>
+            <a href="/" class="btn btn-secondary">Continue</a>
+        </div>
+    </div>
+</body>
+
+</html>
