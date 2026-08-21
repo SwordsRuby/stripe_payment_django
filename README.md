@@ -10,46 +10,40 @@ Django application for processing payments through Stripe API.
 
 ## Installation
 
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd stripe_payment_django
-```
-
-2. Create and activate virtual environment:
+1. Create and activate virtual environment:
 ```bash
 python -m venv venv
 source venv/bin/activate  # Linux/Mac
 # venv\Scripts\activate  # Windows
 ```
 
-3. Install dependencies:
+2. Install dependencies:
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Create .env file from example:
+3. Create .env file from example:
 ```bash
 cp .env.example .env
 ```
 
-5. Configure .env with your Stripe keys:
+4. Configure .env with your Stripe keys:
 ```
 STRIPE_PUBLISHABLE_KEY=pk_test_...
 STRIPE_SECRET_KEY=sk_test_...
 ```
 
-6. Apply migrations:
+5. Apply migrations:
 ```bash
 python manage.py migrate
 ```
 
-7. Create superuser:
+6. Create superuser:
 ```bash
 python manage.py createsuperuser
 ```
 
-8. Run development server:
+7. Run development server:
 ```bash
 python manage.py runserver
 ```
